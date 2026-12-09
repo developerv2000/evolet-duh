@@ -1,0 +1,11 @@
+{
+  "name": "evolet-games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Экспедиция Evolet: Игры — командная игра на неделю (Vercel + Neon Postgres)",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "bcryptjs": "^2.4.3"
+  }
+}
