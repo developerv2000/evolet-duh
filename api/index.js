@@ -69,7 +69,7 @@ module.exports = async (req, res) => {
       if (a === 'state') {
         if (user.role !== 'team') return json(res, { error: 'forbidden' }, 403);
         const { s, msg, zones } = await C.tick(user);
-        return json(res, { me: { name: user.name, num: C.num(user.slot), slot: user.slot }, st: { pos: s.pos, score: s.score, err: s.err, start: s.start, fin: s.fin },
+        return json(res, { me: { name: user.name, slot: user.slot }, st: { pos: s.pos, score: s.score, err: s.err, start: s.start, fin: s.fin },
           room: await C.roomView(user, s, zones), lead: await C.leaderboard(), msg, now: Date.now() });
       }
       if (['answer', 'hint', 'bar', 'tile'].includes(a)) {
@@ -83,7 +83,7 @@ module.exports = async (req, res) => {
         if (a === 'admin_state') {
           const teams = await C.teamUsers(), codes = await C.setting('codes', {}), who = {};
           for (const t of teams) {
-            const s = (await C.loadState(t.id)).s; Object.assign(t, { num: C.num(t.slot), pos: s.pos, score: s.score, err: s.err, fin: s.fin });
+            const s = (await C.loadState(t.id)).s; Object.assign(t, { pos: s.pos, score: s.score, err: s.err, fin: s.fin });
             for (const r of C.deckOf(t).rooms) if (r.t === 'field') (who[r.q.d] ??= []).push(t.name);
           }
           const fields = Object.entries(who).map(([d, names]) => ({ dep: d, depName: G.D[d][0], set: !!codes[d], teams: names, q: G.FQ[d] || '' }));
