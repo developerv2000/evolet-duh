@@ -86,7 +86,7 @@ module.exports = async (req, res) => {
             const s = (await C.loadState(t.id)).s; Object.assign(t, { pos: s.pos, score: s.score, err: s.err, fin: s.fin });
             for (const r of C.deckOf(t).rooms) if (r.t === 'field') (who[r.q.d] ??= []).push(t.name);
           }
-          const fields = Object.entries(who).map(([d, names]) => ({ dep: d, depName: G.D[d][0], set: !!codes[d], teams: names, q: G.FQ[d] || '' }));
+          const fields = Object.entries(who).map(([d, names]) => ({ dep: d, depName: G.D[d][0], custom: !!codes[d], teams: names, q: G.FQ[d] || '', a: G.FA[d] || '', w: G.FW[d] || '' }));
           return json(res, { teams, zones: await C.setting('zones', 0), fields, challenge: !!(await C.setting('challenge', '')), deps: G.FD, lead: await C.leaderboard(), gn: C.GN });
         }
         if (method !== 'POST') return json(res, { error: 'method' }, 405);
@@ -98,6 +98,11 @@ module.exports = async (req, res) => {
             await C.setSetting('codes', codes);
             if (String(inp.challenge || '').trim()) await C.setSetting('challenge', await C.bcrypt.hash(C.norm(inp.challenge), 10));
             return json(res, { ok: true });
+          }
+          case 'admin_reset_codes': {
+            const codes = await C.setting('codes', {});
+            if (inp.dep) delete codes[inp.dep]; else for (const k of Object.keys(codes)) delete codes[k];
+            await C.setSetting('codes', codes); return json(res, { ok: true });
           }
           case 'admin_add_team': {
             const login = String(inp.login || '').trim(), name = String(inp.name || '').trim(); let dep = String(inp.dep || '');
