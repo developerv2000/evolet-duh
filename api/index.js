@@ -1,6 +1,9 @@
 /* Единая серверная функция Vercel: страницы, вход и API игры. */
 const C = require('../lib/core.js');
 const P = require('../lib/pages.js');
+/* Отделы, которые можно выбрать для команды: 13 отделов с хранителями + отделы без хранителя (ФО) */
+const EXTRA_DEPS = ['ФО'];
+const teamDeps = G => [...G.FD, ...EXTRA_DEPS.filter(d => !G.FD.includes(d))];
 
 const SEC = {
   'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'Cache-Control': 'no-store',
@@ -87,7 +90,7 @@ module.exports = async (req, res) => {
             for (const r of C.deckOf(t).rooms) if (r.t === 'field') (who[r.q.d] ??= []).push(t.name);
           }
           const fields = Object.entries(who).map(([d, names]) => ({ dep: d, depName: G.D[d][0], custom: !!codes[d], teams: names, q: G.FQ[d] || '', a: G.FA[d] || '', w: G.FW[d] || '' }));
-          return json(res, { teams, zones: await C.setting('zones', 0), fields, challenge: !!(await C.setting('challenge', '')), deps: G.FD, lead: await C.leaderboard(), gn: C.GN });
+          return json(res, { teams, zones: await C.setting('zones', 0), fields, challenge: !!(await C.setting('challenge', '')), deps: teamDeps(G), lead: await C.leaderboard(), gn: C.GN });
         }
         if (method !== 'POST') return json(res, { error: 'method' }, 405);
         switch (a) {
@@ -108,7 +111,7 @@ module.exports = async (req, res) => {
             const login = String(inp.login || '').trim(), name = String(inp.name || '').trim(); let dep = String(inp.dep || '');
             if (!/^[a-zA-Z0-9_.-]{2,32}$/.test(login)) return json(res, { ok: false, msg: 'Логин: 2–32 латинских буквы, цифры, точка, дефис или _' });
             if (!name || name.length > 40) return json(res, { ok: false, msg: 'Название: от 1 до 40 символов' });
-            if (dep && !G.FD.includes(dep)) dep = '';
+            if (dep && !teamDeps(G).includes(dep)) dep = '';
             const used = (await sql('SELECT slot FROM users WHERE slot IS NOT NULL')).map(r => r.slot);
             let slot = null; for (let i = 0; i < 20; i++) if (!used.includes(i)) { slot = i; break; }
             if (slot === null) return json(res, { ok: false, msg: 'Максимум 20 команд' });
@@ -122,7 +125,7 @@ module.exports = async (req, res) => {
           case 'admin_update_team': {
             const name = String(inp.name || '').trim(); let dep = String(inp.dep || '');
             if (!name || name.length > 40) return json(res, { ok: false, msg: 'Название: от 1 до 40 символов' });
-            if (dep && !G.FD.includes(dep)) dep = '';
+            if (dep && !teamDeps(G).includes(dep)) dep = '';
             await sql("UPDATE users SET name=$1, dep=$2 WHERE id=$3 AND role='team'", [name, dep, inp.id | 0]);
             return json(res, { ok: true });
           }
