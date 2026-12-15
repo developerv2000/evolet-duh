@@ -73,7 +73,7 @@ module.exports = async (req, res) => {
         if (user.role !== 'team') return json(res, { error: 'forbidden' }, 403);
         const { s, msg, zones } = await C.tick(user);
         return json(res, { me: { name: user.name, slot: user.slot }, st: { pos: s.pos, score: s.score, err: s.err, start: s.start, fin: s.fin },
-          room: await C.roomView(user, s, zones), lead: (({ bank, pc }) => ({ bank, pc }))(await C.leaderboard()), msg, now: Date.now() });
+          room: await C.roomView(user, s, zones), lead: await C.leaderboard(), msg, now: Date.now() });
       }
       if (['answer', 'hint', 'bar', 'tile'].includes(a)) {
         if (user.role !== 'team') return json(res, { error: 'forbidden' }, 403);
