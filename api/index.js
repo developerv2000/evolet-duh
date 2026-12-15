@@ -136,6 +136,13 @@ module.exports = async (req, res) => {
             const extra = r.length && r[0].id === user.id ? { 'Set-Cookie': sessCookie(req, C.makeSession(r[0])) } : {};
             return send(res, 200, JSON.stringify({ ok: true, password: pw }), 'application/json; charset=utf-8', extra);
           }
+          case 'admin_score': {
+            const id = inp.id | 0, d = Math.trunc(+inp.delta);
+            if (!Number.isFinite(d) || d === 0 || Math.abs(d) > 10000) return json(res, { ok: false, msg: 'Введите число баллов, например 55 или -10' });
+            const t = (await C.teamUsers()).find(x => x.id === id); if (!t) return json(res, { ok: false, msg: 'Команда не найдена' });
+            const r = await C.mutate(id, async s => { s.score = (s.score | 0) + d; return { save: true, res: { ok: true, score: s.score } }; });
+            return json(res, r);
+          }
           case 'admin_reset_team': await sql('DELETE FROM team_state WHERE user_id=$1', [inp.id | 0]); return json(res, { ok: true });
           case 'admin_reset_all': await sql('DELETE FROM team_state'); return json(res, { ok: true });
           case 'admin_delete_team': await sql("DELETE FROM users WHERE id=$1 AND role='team'", [inp.id | 0]); return json(res, { ok: true });
